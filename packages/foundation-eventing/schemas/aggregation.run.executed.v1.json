@@ -1,0 +1,31 @@
+{
+  "$id": "civis.events/aggregation.run.executed.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AggregationRunExecuted v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "aggregationId",
+    "targetType",
+    "targetId",
+    "method",
+    "inputHash",
+    "outputHash",
+    "executedAt"
+  ],
+  "properties": {
+    "aggregationId": { "type": "string", "format": "uuid" },
+    "targetType": {
+      "type": "string",
+      "enum": ["matter", "tenant", "communication", "document", "calendar", "deadline", "search", "ai"]
+    },
+    "targetId": { "type": "string", "format": "uuid" },
+    "method": {
+      "type": "string",
+      "enum": ["count", "sum", "average", "median", "custom"]
+    },
+    "inputHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+    "outputHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+    "executedAt": { "type": "string", "format": "date-time" }
+  }
+}

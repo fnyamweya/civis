@@ -1,0 +1,14 @@
+{
+  "$id": "juris.events/video.transcript.generated.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VideoTranscriptGenerated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "videoConferenceId", "transcriptDocumentId", "generatedAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "videoConferenceId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "transcriptDocumentId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "generatedAt": { "type": "string", "format": "date-time" }
+  }
+}

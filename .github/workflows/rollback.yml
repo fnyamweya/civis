@@ -1,0 +1,32 @@
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to rollback to (vX.Y.Z)"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+  deployments: write
+
+concurrency:
+  group: rollback-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Migration safety warning
+        run: echo "Verify no irreversible migrations were applied after this tag."
+
+      - name: Rollback deploy
+        run: echo "Rolling back to ${{ inputs.tag }}"

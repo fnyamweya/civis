@@ -1,0 +1,21 @@
+{
+  "$id": "juris.contracts/events/communication.recorded.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contractName": "communication.recorded",
+  "contractVersion": "v1",
+  "introducedInAppVersion": "0.1.0",
+  "deprecatedInAppVersion": null,
+  "removedInAppVersion": null,
+  "title": "CommunicationRecorded",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "communicationId", "matterId", "channel", "threadId", "createdAt"],
+  "properties": {
+    "tenantId": { "type": "string" },
+    "communicationId": { "type": "string" },
+    "matterId": { "type": "string" },
+    "channel": { "type": "string" },
+    "threadId": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

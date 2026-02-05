@@ -1,0 +1,108 @@
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (vX.Y.Z)"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+  deployments: write
+
+concurrency:
+  group: deploy-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify version manifest
+        run: |
+          gh release download ${{ inputs.tag }} -p "version.json" -D build
+          gh release download ${{ inputs.tag }} -p "sbom.spdx.json" -D build
+          test -f build/version.json || (echo "Missing version manifest" && exit 1)
+          node -e "const v=require('./build/version.json'); if(!v.appVersion) process.exit(1)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Setup OPA
+        uses: open-policy-agent/setup-opa@v2
+
+      - name: Policy gate
+        run: |
+          result=$(opa eval --format raw --input build/version.json --data .github/policy/release.rego "data.juris.release.allowed")
+          if [ "$result" != "true" ]; then
+            echo "OPA policy check failed"
+            exit 1
+          fi
+
+      - name: Verify version manifest attestation
+        uses: actions/verify-attestation@v1
+        with:
+          subject-path: build/version.json
+
+      - name: Verify SBOM attestation
+        uses: actions/verify-attestation@v1
+        with:
+          subject-path: build/sbom.spdx.json
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Verify image signatures
+        env:
+          COSIGN_EXPERIMENTAL: "true"
+        run: |
+          cosign verify \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            ghcr.io/${{ github.repository }}/juris-api:${{ inputs.tag }}
+          cosign verify \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            ghcr.io/${{ github.repository }}/juris-worker:${{ inputs.tag }}
+
+  canary:
+    runs-on: ubuntu-latest
+    needs: [verify]
+    environment: canary
+    steps:
+      - name: Canary deploy
+        run: echo "Deploying canary for ${{ inputs.tag }}"
+
+      - name: Smoke tests
+        run: echo "Running canary smoke tests"
+
+  staging:
+    runs-on: ubuntu-latest
+    needs: [canary]
+    environment: staging
+    steps:
+      - name: Staging deploy
+        run: echo "Deploying staging for ${{ inputs.tag }}"
+
+      - name: Smoke tests
+        run: echo "Running staging smoke tests"
+
+  production:
+    runs-on: ubuntu-latest
+    needs: [staging]
+    environment: production
+    steps:
+      - name: Production deploy
+        run: echo "Deploying production for ${{ inputs.tag }}"
+
+      - name: Smoke tests
+        run: echo "Running production smoke tests"

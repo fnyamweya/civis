@@ -1,0 +1,76 @@
+name: version-check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: version-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare build directory
+        run: mkdir -p build
+
+      - name: Fetch labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+            require('fs').writeFileSync('build/pr-labels.json', JSON.stringify(labels));
+
+      - name: Enforce semver label
+        run: pnpm version:label-check
+        env:
+          PR_LABELS_FILE: build/pr-labels.json
+
+      - name: Migration naming validation
+        run: pnpm migrations:validate
+        env:
+          PR_LABELS_FILE: build/pr-labels.json
+          ENFORCE_DESTRUCTIVE_LABELS: "true"
+
+      - name: Detect contract changes
+        run: |
+          if git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -q '^contracts/'; then
+            echo "CONTRACTS_CHANGED=true" >> $GITHUB_ENV
+          else
+            echo "CONTRACTS_CHANGED=false" >> $GITHUB_ENV
+          fi
+
+      - name: Enforce contract bump
+        run: |
+          export BUMP_LABEL=$(node -e "const labels=require('./build/pr-labels.json');console.log(labels.find(l=>l.startsWith('semver:'))||'')")
+          export CONTRACTS_CHANGED=${{ env.CONTRACTS_CHANGED }}
+          pnpm version:contract-guard
+
+      - name: Contracts compatibility
+        run: pnpm contracts:compat-check
+        env:
+          PR_LABELS_FILE: build/pr-labels.json
+          CONTRACTS_BASE_REF: origin/${{ github.base_ref }}

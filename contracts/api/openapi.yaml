@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info:
+  title: Juris API
+  version: 0.1.0
+x-contract:
+  contractName: juris.api
+  contractVersion: v1
+  introducedInAppVersion: 0.1.0
+  deprecatedInAppVersion: null
+  removedInAppVersion: null
+paths:
+  /version:
+    get:
+      summary: Get application version metadata
+      responses:
+        "200":
+          description: Version metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appVersion:
+                    type: string
+                  gitSha:
+                    type: string
+                  buildId:
+                    type: string
+                  builtAt:
+                    type: string
+                    format: date-time
+                  branch:
+                    type: string
+                  releaseChannel:
+                    type: string
+                  contractsSnapshot:
+                    type: string
+                  migrationLevel:
+                    type: string
+                    nullable: true
+                  expectedMigrationLevel:
+                    type: string
+                    nullable: true
+                  dirty:
+                    type: boolean

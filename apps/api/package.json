@@ -1,0 +1,48 @@
+{
+  "name": "@juris/app-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.0",
+      "@juris/contracts": "workspace:*",
+      "@juris/event-sourcing": "workspace:*",
+      "@juris/foundation-db": "workspace:*",
+      "@juris/kernel": "workspace:*",
+      "@juris/domain-matters": "workspace:*",
+      "@juris/domain-communications": "workspace:*",
+      "@juris/domain-secure-messaging": "workspace:*",
+      "@juris/domain-calendar": "workspace:*",
+      "@juris/domain-deadlines": "workspace:*",
+      "@juris/domain-documents": "workspace:*",
+      "@juris/domain-video": "workspace:*",
+      "@juris/domain-search": "workspace:*",
+      "@juris/domain-ai": "workspace:*",
+      "@juris/domain-integrations": "workspace:*",
+      "@juris/domain-analytics": "workspace:*",
+    "hono": "^4.6.0",
+    "pg": "^8.13.0",
+    "pino": "^9.5.0",
+    "pino-pretty": "^13.0.0",
+    "dotenv": "^16.4.5",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}

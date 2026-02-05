@@ -1,0 +1,16 @@
+{
+  "$id": "juris.events/tenant.created.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TenantCreated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "name", "slug", "createdBy", "createdAt", "residency"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "slug": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "createdBy": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "residency": { "type": "string", "minLength": 2, "maxLength": 64 }
+  }
+}

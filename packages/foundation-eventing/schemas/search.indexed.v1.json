@@ -1,0 +1,15 @@
+{
+  "$id": "juris.events/search.indexed.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SearchIndexed v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "indexId", "sourceType", "sourceId", "indexedAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "indexId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "sourceType": { "type": "string", "enum": ["communication", "document", "transcript", "ai_insight"] },
+    "sourceId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "indexedAt": { "type": "string", "format": "date-time" }
+  }
+}

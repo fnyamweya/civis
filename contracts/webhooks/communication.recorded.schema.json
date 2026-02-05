@@ -1,0 +1,20 @@
+{
+  "$id": "juris.contracts/webhooks/communication.recorded.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contractName": "webhook.communication.recorded",
+  "contractVersion": "v1",
+  "introducedInAppVersion": "0.1.0",
+  "deprecatedInAppVersion": null,
+  "removedInAppVersion": null,
+  "title": "WebhookCommunicationRecorded",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "createdAt", "tenantId", "data"],
+  "properties": {
+    "id": { "type": "string" },
+    "type": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "tenantId": { "type": "string" },
+    "data": { "type": "object" }
+  }
+}

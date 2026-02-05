@@ -1,0 +1,16 @@
+{
+  "$id": "juris.events/secure_message.sent.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SecureMessageSent v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "secureMessageId", "conversationId", "matterId", "sentBy", "sentAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "secureMessageId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "conversationId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "matterId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "sentBy": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "sentAt": { "type": "string", "format": "date-time" }
+  }
+}

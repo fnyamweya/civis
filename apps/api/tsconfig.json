@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "paths": {
+      "@juris/kernel": ["../../packages/kernel/dist/index.d.ts"],
+      "@juris/kernel/*": ["../../packages/kernel/dist/*"],
+      "@juris/contracts": ["../../packages/contracts/dist/index.d.ts"],
+      "@juris/contracts/*": ["../../packages/contracts/dist/*"],
+      "@juris/event-sourcing": ["../../packages/event-sourcing/dist/index.d.ts"],
+      "@juris/event-sourcing/*": ["../../packages/event-sourcing/dist/*"],
+      "@juris/foundation-db": ["../../packages/foundation-db/dist/index.d.ts"],
+      "@juris/foundation-db/*": ["../../packages/foundation-db/dist/*"],
+      "@juris/domain-*": ["../../modules/*/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*"],
+  "references": [
+    { "path": "../../packages/kernel" },
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/event-sourcing" }
+  ]
+}

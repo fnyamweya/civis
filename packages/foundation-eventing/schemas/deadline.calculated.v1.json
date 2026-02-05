@@ -1,0 +1,16 @@
+{
+  "$id": "juris.events/deadline.calculated.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeadlineCalculated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "deadlineId", "ruleId", "matterId", "dueAt", "calculatedAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "deadlineId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "ruleId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "matterId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "dueAt": { "type": "string", "format": "date-time" },
+    "calculatedAt": { "type": "string", "format": "date-time" }
+  }
+}

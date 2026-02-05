@@ -1,0 +1,92 @@
+name: merge-version-bump
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: merge-version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(release):') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare build directory
+        run: mkdir -p build
+
+      - name: Fetch merged PR labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api \
+            -H "Accept: application/vnd.github.groot-preview+json" \
+            repos/${{ github.repository }}/commits/${{ github.sha }}/pulls \
+            | node -e "
+              const fs=require('fs');
+              const prs=JSON.parse(fs.readFileSync(0,'utf8'));
+              const labels=(prs[0]?.labels||[]).map(l=>l.name);
+              fs.writeFileSync('build/pr-labels.json', JSON.stringify(labels));
+            "
+
+      - name: Resolve bump type
+        run: |
+          node -e "
+            const labels=require('./build/pr-labels.json');
+            const map={
+              'semver:major':'major',
+              'semver:minor':'minor',
+              'semver:patch':'patch',
+              'semver:none':'none'
+            };
+            const label=labels.find(l=>map[l]);
+            if(!label){
+              console.error('Missing semver label on merged PR');
+              process.exit(1);
+            }
+            console.log(`BUMP_TYPE=${map[label]}`);
+            require('fs').appendFileSync(process.env.GITHUB_ENV, `BUMP_TYPE=${map[label]}\n`);
+          "
+
+      - name: Bump version
+        if: env.BUMP_TYPE != 'none'
+        run: pnpm version:bump
+
+      - name: Generate changelog
+        if: env.BUMP_TYPE != 'none'
+        run: pnpm version:changelog
+        env:
+          PREVIOUS_TAG: $(git describe --tags --abbrev=0 || true)
+
+      - name: Commit and tag
+        if: env.BUMP_TYPE != 'none'
+        run: |
+          git config user.name "juris-release-bot"
+          git config user.email "release@juris.local"
+          git add VERSION build/CHANGELOG.md
+          git commit -m "chore(release): $(cat VERSION)"
+          git tag v$(cat VERSION)
+          git push origin HEAD:main --tags

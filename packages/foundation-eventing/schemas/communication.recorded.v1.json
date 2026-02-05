@@ -1,0 +1,16 @@
+{
+  "$id": "juris.events/communication.recorded.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommunicationRecorded v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "communicationId", "matterId", "channel", "threadId", "createdAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "communicationId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "matterId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "channel": { "type": "string", "enum": ["email", "sms", "voice", "chat", "secure_message", "calendar", "video", "ai"] },
+    "threadId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

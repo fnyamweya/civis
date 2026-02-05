@@ -1,0 +1,17 @@
+{
+  "$id": "juris.events/calendar.event.created.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CalendarEventCreated v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "calendarEventId", "matterId", "title", "startsAt", "endsAt", "createdAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "calendarEventId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "matterId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "startsAt": { "type": "string", "format": "date-time" },
+    "endsAt": { "type": "string", "format": "date-time" },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

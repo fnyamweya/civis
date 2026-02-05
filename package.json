@@ -1,0 +1,66 @@
+{
+  "name": "juris-platform",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --concurrency=26",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:watch": "turbo run test:watch",
+    "test:coverage": "turbo run test:coverage",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\"",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "db:migrate": "pnpm --filter @juris/app-cli exec tsx src/index.ts migrate",
+    "db:seed": "pnpm --filter @juris/app-cli exec tsx src/index.ts seed",
+    "db:reset": "bash db/scripts/reset.sh",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:build": "docker-compose build",
+    "prepare": "husky",
+    "version:generate": "tsx scripts/generate-version-manifest.ts",
+    "version:legacy-check": "tsx scripts/no-legacy-versioning.ts",
+    "contracts:diff": "tsx scripts/contract-diff.ts",
+    "contracts:compat-check": "tsx scripts/contract-compatibility-check.ts",
+    "migrations:check": "tsx scripts/migration-safety-check.ts",
+    "migrations:validate": "tsx scripts/validate-migrations.ts",
+    "migration:create": "tsx scripts/create-migration.ts",
+    "version:label-check": "tsx scripts/enforce-semver-label.ts",
+    "version:bump": "tsx scripts/bump-version.ts",
+    "version:changelog": "tsx scripts/generate-changelog.ts",
+    "version:contract-guard": "tsx scripts/contract-bump-guard.ts"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "@types/node": "^22.10.0",
+    "@types/semver": "^7.5.8",
+    "husky": "^9.1.0",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.4.0",
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0",
+    "tsx": "^4.19.0",
+    "semver": "^7.6.3",
+    "vitest": "^2.1.0",
+    "hono": "^4.6.0",
+    "yaml": "^2.4.5"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  }
+}

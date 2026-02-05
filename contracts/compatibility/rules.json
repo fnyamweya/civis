@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "api": {
+      "breaking": ["remove", "rename", "required"],
+      "additive": ["addOptional", "addEnum"],
+      "allowedChannels": ["stable", "rc", "beta", "canary"],
+      "compatibilityWindow": "N and N-1"
+    },
+    "events": {
+      "breaking": ["removeField", "changeType", "tightenConstraint"],
+      "additive": ["addOptionalField"],
+      "compatibilityWindow": "N and N-1"
+    },
+    "webhooks": {
+      "breaking": ["removeField", "changeType"],
+      "additive": ["addOptionalField"],
+      "compatibilityWindow": "N and N-1"
+    }
+  }
+}

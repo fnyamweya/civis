@@ -1,0 +1,29 @@
+{
+  "$id": "juris.build/version.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Juris Build Version Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appVersion",
+    "gitSha",
+    "buildId",
+    "builtAt",
+    "branch",
+    "releaseChannel",
+    "contractsSnapshot",
+    "migrationLevel",
+    "dirty"
+  ],
+  "properties": {
+    "appVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "gitSha": { "type": "string", "minLength": 7, "maxLength": 64 },
+    "buildId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "builtAt": { "type": "string", "format": "date-time" },
+    "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "releaseChannel": { "type": "string", "enum": ["stable", "rc", "beta", "canary"] },
+    "contractsSnapshot": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "migrationLevel": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "dirty": { "type": "boolean" }
+  }
+}

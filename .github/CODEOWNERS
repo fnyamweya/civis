@@ -1,0 +1,7 @@
+* @fnyamweya
+/.github/workflows/ @fnyamweya
+/.github/policy/ @fnyamweya
+/db/migrations/ @fnyamweya
+/contracts/ @fnyamweya
+/apps/api/src/server.ts @fnyamweya
+/apps/api/src/middleware/ @fnyamweya

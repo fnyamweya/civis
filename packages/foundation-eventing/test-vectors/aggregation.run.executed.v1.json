@@ -1,0 +1,9 @@
+{
+  "aggregationId": "00000000-0000-4000-8000-000000000501",
+  "targetType": "matter",
+  "targetId": "00000000-0000-4000-8000-000000000101",
+  "method": "count",
+  "inputHash": "8f2d4d5c71b2f7c7f7a9c817a2f75b8791d8aee2d36c1d1a6a1d2c07ce8b3b51",
+  "outputHash": "b7e4a7c3aa2f93b2d7a66b71c5b2a1fd9fbc2a2f22f6a7c69a9f4d1e9d3f2c10",
+  "executedAt": "2026-11-05T22:00:00.000Z"
+}

@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "dist",
+    "rootDir": ".."
+  },
+  "include": [
+    "src/**/*",
+    "schemas/**/*",
+    "schemas/**/*.json",
+    "test-vectors/**/*",
+    "test-vectors/**/*.json",
+    "../foundation-db/src/**/*",
+    "../foundation-crypto/src/**/*",
+    "../kernel/src/**/*"
+  ]
+}

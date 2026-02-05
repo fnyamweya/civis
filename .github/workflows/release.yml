@@ -1,0 +1,213 @@
+name: release
+
+on:
+	workflow_dispatch:
+		inputs:
+			bump:
+				description: "Version bump (major|minor|patch|prerelease)"
+				required: true
+				default: "patch"
+			prerelease_tag:
+				description: "Prerelease tag (rc|beta)"
+				required: false
+				default: ""
+			release_channel:
+				description: "Release channel (stable|rc|beta|canary)"
+				required: true
+				default: "stable"
+
+permissions:
+	contents: write
+	packages: write
+	id-token: write
+
+concurrency:
+	group: release
+	cancel-in-progress: false
+
+jobs:
+	release:
+		runs-on: ubuntu-latest
+		steps:
+			- name: Checkout
+				uses: actions/checkout@v4
+				with:
+					fetch-depth: 0
+
+			- name: Setup pnpm
+				uses: pnpm/action-setup@v4
+				with:
+					version: 9
+
+			- name: Setup Node.js
+				uses: actions/setup-node@v4
+				with:
+					node-version: 22
+					cache: pnpm
+
+			- name: Install
+				run: pnpm install --frozen-lockfile
+
+			- name: Legacy versioning check
+				run: pnpm version:legacy-check
+
+			- name: Migration safety
+				run: pnpm migrations:check
+
+			- name: Migration naming validation
+				run: pnpm migrations:validate
+				env:
+					ENFORCE_DESTRUCTIVE_LABELS: "false"
+
+			- name: Contracts compatibility
+				run: |
+					if [ "${{ inputs.bump }}" = "prerelease" ]; then
+						export BUMP_LABEL=semver:patch
+					else
+						export BUMP_LABEL=semver:${{ inputs.bump }}
+					fi
+					base=$(git describe --tags --abbrev=0 || true)
+					if [ -n "$base" ]; then
+						export CONTRACTS_BASE_REF=$base
+					fi
+					pnpm contracts:compat-check
+
+			- name: Bump version
+				run: pnpm version:bump
+				env:
+					BUMP_TYPE: ${{ inputs.bump }}
+					PRERELEASE_TAG: ${{ inputs.prerelease_tag }}
+
+			- name: Generate changelog
+				run: pnpm version:changelog
+				env:
+					PREVIOUS_TAG: $(git describe --tags --abbrev=0 || true)
+
+			- name: Build
+				run: pnpm build
+
+			- name: Generate version manifest
+				run: pnpm version:generate
+				env:
+					GIT_SHA: ${{ github.sha }}
+					BUILD_ID: gh-${{ github.run_id }}
+					BUILT_AT: ${{ github.run_started_at }}
+					GIT_BRANCH: ${{ github.ref_name }}
+					RELEASE_CHANNEL: ${{ inputs.release_channel }}
+
+			- name: Setup Docker Buildx
+				uses: docker/setup-buildx-action@v3
+
+			- name: Login to GHCR
+				uses: docker/login-action@v3
+				with:
+					registry: ghcr.io
+					username: ${{ github.actor }}
+					password: ${{ github.token }}
+
+			- name: Build and push API image
+				id: build_api
+				uses: docker/build-push-action@v6
+				with:
+					context: .
+					file: docker/Dockerfile
+					target: api
+					push: true
+					build-args: |
+						GIT_SHA=${{ github.sha }}
+						BUILD_ID=gh-${{ github.run_id }}
+						GIT_BRANCH=${{ github.ref_name }}
+						BUILT_AT=${{ github.run_started_at }}
+						RELEASE_CHANNEL=${{ inputs.release_channel }}
+					tags: |
+						ghcr.io/${{ github.repository }}/juris-api:v$(cat VERSION)
+						ghcr.io/${{ github.repository }}/juris-api:${{ github.sha }}
+
+			- name: Build and push Worker image
+				id: build_worker
+				uses: docker/build-push-action@v6
+				with:
+					context: .
+					file: docker/Dockerfile
+					target: worker
+					push: true
+					build-args: |
+						GIT_SHA=${{ github.sha }}
+						BUILD_ID=gh-${{ github.run_id }}
+						GIT_BRANCH=${{ github.ref_name }}
+						BUILT_AT=${{ github.run_started_at }}
+						RELEASE_CHANNEL=${{ inputs.release_channel }}
+					tags: |
+						ghcr.io/${{ github.repository }}/juris-worker:v$(cat VERSION)
+						ghcr.io/${{ github.repository }}/juris-worker:${{ github.sha }}
+
+			- name: Setup OPA
+				uses: open-policy-agent/setup-opa@v2
+
+			- name: Policy gate
+				run: |
+					result=$(opa eval --format raw --input build/version.json --data .github/policy/release.rego "data.juris.release.allowed")
+					if [ "$result" != "true" ]; then
+						echo "OPA policy check failed"
+						exit 1
+					fi
+
+			- name: SBOM
+				uses: anchore/sbom-action@v0
+				with:
+					path: .
+					format: spdx-json
+					output-file: build/sbom.spdx.json
+
+			- name: Attest version manifest
+				uses: actions/attest-build-provenance@v1
+				with:
+					subject-path: build/version.json
+
+			- name: Attest SBOM
+				uses: actions/attest-build-provenance@v1
+				with:
+					subject-path: build/sbom.spdx.json
+
+			- name: Attest API image
+				uses: actions/attest-build-provenance@v1
+				with:
+					subject-name: ghcr.io/${{ github.repository }}/juris-api
+					subject-digest: ${{ steps.build_api.outputs.digest }}
+
+			- name: Attest Worker image
+				uses: actions/attest-build-provenance@v1
+				with:
+					subject-name: ghcr.io/${{ github.repository }}/juris-worker
+					subject-digest: ${{ steps.build_worker.outputs.digest }}
+
+			- name: Sign artifacts
+				uses: sigstore/cosign-installer@v3
+
+			- name: Sign SBOM and version manifest
+				run: |
+					cosign sign-blob --yes --output-signature build/sbom.spdx.json.sig build/sbom.spdx.json
+					cosign sign-blob --yes --output-signature build/version.json.sig build/version.json
+					cosign sign --yes ghcr.io/${{ github.repository }}/juris-api@${{ steps.build_api.outputs.digest }}
+					cosign sign --yes ghcr.io/${{ github.repository }}/juris-worker@${{ steps.build_worker.outputs.digest }}
+
+			- name: Commit VERSION
+				run: |
+					git config user.name "juris-release-bot"
+					git config user.email "release@juris.local"
+					git add VERSION build/CHANGELOG.md
+					git commit -m "chore(release): $(cat VERSION)"
+					git tag v$(cat VERSION)
+					git push origin HEAD:main --tags
+
+			- name: Create GitHub release
+				uses: softprops/action-gh-release@v2
+				with:
+					tag_name: v$(cat VERSION)
+					name: v$(cat VERSION)
+					body_path: build/CHANGELOG.md
+					files: |
+						build/sbom.spdx.json
+						build/sbom.spdx.json.sig
+						build/version.json
+						build/version.json.sig

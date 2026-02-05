@@ -1,0 +1,15 @@
+{
+  "$id": "juris.events/ai.insight.published.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AIInsightPublished v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "insightId", "matterId", "classification", "createdAt"],
+  "properties": {
+    "tenantId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "insightId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "matterId": { "type": "string", "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+    "classification": { "type": "string", "enum": ["public", "confidential", "privileged", "restricted"] },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}
