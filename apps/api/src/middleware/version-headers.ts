@@ -8,7 +8,7 @@ export function versionHeaders(): MiddlewareHandler<AppEnv> {
     if (version) {
       c.header("X-Juris-App-Version", version.appVersion);
       c.header("X-Juris-Git-Sha", version.gitSha);
-      c.header("X-Juris-Contract-Snapshot", version.contractsSnapshot);
+      c.header("X-Juris-Contract-Snapshot", version.contracts.snapshotHash);
     }
 
     await next();

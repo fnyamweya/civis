@@ -21,3 +21,8 @@ export async function getLatestMigrationId(client: DbClient): Promise<string | n
   );
   return result.rows[0]?.id ?? null;
 }
+
+export async function getAppliedMigrationCount(client: DbClient): Promise<number> {
+  const result = await client.query<{ count: string }>("SELECT COUNT(*)::text AS count FROM schema_migrations");
+  return Number(result.rows[0]?.count ?? 0);
+}

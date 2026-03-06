@@ -36,7 +36,7 @@ export type AppEnv = {
 export async function createServer(config: AppConfig, logger: Logger): Promise<Hono<AppEnv>> {
   const app = new Hono<AppEnv>();
   const db = new Database({ connectionString: config.databaseUrl });
-  const expectedMigrationLevel = getVersionManifest()?.migrationLevel ?? null;
+  const expectedMigrationLevel = getVersionManifest()?.migrations.latest ?? null;
 
   // Security middleware
   app.use("*", secureHeaders());

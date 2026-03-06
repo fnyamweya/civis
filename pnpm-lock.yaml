@@ -135,7 +135,21 @@ importers:
 
   apps/cli: {}
 
-  apps/worker: {}
+  apps/worker:
+    dependencies:
+      '@juris/foundation-eventing':
+        specifier: workspace:*
+        version: link:../../packages/foundation-eventing
+      '@juris/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+    devDependencies:
+      tsx:
+        specifier: ^4.19.0
+        version: 4.21.0
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
 
   apps/worker-ai-jobs:
     dependencies:

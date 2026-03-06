@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Hono } from "hono";
 import type { AppEnv } from "../server.js";
-import { getLatestMigrationId } from "@juris/foundation-db";
+import { getAppliedMigrationCount, getLatestMigrationId } from "@juris/foundation-db";
 
 export const versionRoutes = new Hono<AppEnv>();
 
@@ -15,18 +15,26 @@ versionRoutes.get("/", async (c) => {
       builtAt: string;
       branch: string;
       releaseChannel: string;
-      contractsSnapshot: string;
-      migrationLevel: string;
+      contracts: {
+        snapshotHash: string;
+      };
+      migrations: {
+        latest: string;
+        appliedCount: number;
+      };
       dirty: boolean;
     };
 
     const db = c.get("db");
     const expectedMigrationLevel = c.get("expectedMigrationLevel");
     let appliedMigrationLevel: string | null = null;
+    let appliedMigrationCount: number | null = null;
     try {
       appliedMigrationLevel = await getLatestMigrationId(db);
+      appliedMigrationCount = await getAppliedMigrationCount(db);
     } catch {
       appliedMigrationLevel = null;
+      appliedMigrationCount = null;
     }
 
     c.header("X-Juris-Version", data.appVersion);
@@ -36,7 +44,11 @@ versionRoutes.get("/", async (c) => {
     return c.json(
       {
         ...data,
-        migrationLevel: appliedMigrationLevel,
+        migrations: {
+          ...data.migrations,
+          appliedLatest: appliedMigrationLevel,
+          appliedCountActual: appliedMigrationCount,
+        },
         expectedMigrationLevel,
       },
       200

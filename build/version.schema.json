@@ -11,8 +11,8 @@
     "builtAt",
     "branch",
     "releaseChannel",
-    "contractsSnapshot",
-    "migrationLevel",
+    "contracts",
+    "migrations",
     "dirty"
   ],
   "properties": {
@@ -21,9 +21,24 @@
     "buildId": { "type": "string", "minLength": 1, "maxLength": 128 },
     "builtAt": { "type": "string", "format": "date-time" },
     "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
-    "releaseChannel": { "type": "string", "enum": ["stable", "rc", "beta", "canary"] },
-    "contractsSnapshot": { "type": "string", "minLength": 1, "maxLength": 128 },
-    "migrationLevel": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "releaseChannel": { "type": "string", "enum": ["stable", "rc", "beta", "canary", "dev"] },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshotHash"],
+      "properties": {
+        "snapshotHash": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latest", "appliedCount"],
+      "properties": {
+        "latest": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "appliedCount": { "type": "integer", "minimum": 0 }
+      }
+    },
     "dirty": { "type": "boolean" }
   }
 }

@@ -1,50 +1,191 @@
 name: juris
-version: "3.9"
 
 # Development overrides
+x-node-service: &node-service
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.dev
+  env_file:
+    - .env
+  volumes:
+    - .:/app
+    - /app/node_modules
+    - /app/.pnpm-store
+  networks:
+    - juris-network
+
+x-node-env: &node-env
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://redis:6379
+  CI: "1"
+  PNPM_DISABLE_PROMPT: "1"
+
+x-build-meta: &build-meta
+  GIT_SHA: ${GIT_SHA:-local}
+  GIT_BRANCH: ${GIT_BRANCH:-local}
+  BUILD_ID: ${BUILD_ID:-local}
+  BUILT_AT: ${BUILT_AT:-}
+  RELEASE_CHANNEL: ${RELEASE_CHANNEL:-dev}
+
 services:
+  version:
+    container_name: juris-version-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: [*node-env, *build-meta]
+    command: sh -c "pnpm install --frozen-lockfile && pnpm version:generate"
+
+  migrate:
+    container_name: juris-migrate-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *node-env
+    command: sh -c "pnpm install --frozen-lockfile && pnpm migrate"
+
+  contracts-check:
+    container_name: juris-contracts-check-dev
+    <<: *node-service
+    profiles: ["contracts"]
+    environment:
+      <<: [*node-env, *build-meta]
+    command: sh -c "pnpm install --frozen-lockfile && pnpm contracts:snapshot && pnpm contracts:check"
+
   api:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.dev
     container_name: juris-api-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      version:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "3000:3000"
       - "9229:9229"  # Debug port
-    volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/.pnpm-store
     environment:
-      - NODE_ENV=development
-      - DATABASE_URL=postgresql://juris:juris_secret@postgres:5432/juris_dev
-      - REDIS_URL=redis://redis:6379
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    networks:
-      - juris-network
-    command: pnpm run dev
+      <<: [*node-env, *build-meta]
+      PORT: "3000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/health/ready > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @juris/app-api run dev"
 
-  worker:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.dev
-    container_name: juris-worker-dev
-    volumes:
-      - .:/app
-      - /app/node_modules
-    environment:
-      - NODE_ENV=development
-      - DATABASE_URL=postgresql://juris:juris_secret@postgres:5432/juris_dev
-      - REDIS_URL=redis://redis:6379
+  worker-outbox-dispatcher:
+    container_name: juris-worker-outbox-dispatcher-dev
+    <<: *node-service
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks:
-      - juris-network
-    command: pnpm --filter @juris/app-worker run dev
+      version:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*node-env, *build-meta]
+      PORT: "3101"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3101/health/live > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @juris/app-worker-outbox-dispatcher run dev"
+
+  worker-projection:
+    container_name: juris-worker-projection-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      version:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*node-env, *build-meta]
+      PORT: "3102"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3102/health/live > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @juris/app-worker-projection run dev"
+
+  worker-ingestion:
+    container_name: juris-worker-ingestion-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      version:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*node-env, *build-meta]
+      PORT: "3103"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3103/health/live > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @juris/app-worker-ingestion run dev"
+
+  worker-webhook-delivery:
+    container_name: juris-worker-webhook-delivery-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      version:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*node-env, *build-meta]
+      PORT: "3104"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3104/health/live > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @juris/app-worker-webhook-delivery run dev"
+
+  worker-ai-jobs:
+    container_name: juris-worker-ai-jobs-dev
+    <<: *node-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      version:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*node-env, *build-meta]
+      PORT: "3105"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3105/health/live > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @juris/app-worker-ai-jobs run dev"

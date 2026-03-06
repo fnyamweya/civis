@@ -8,7 +8,14 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "turbo run dev --concurrency=26",
+    "dev": "pnpm dev:infra && pnpm dev:apps",
+    "dev:infra": "docker compose up -d postgres redis",
+    "dev:apps": "pnpm dev:build-deps && pnpm -r --parallel --filter @juris/app-api --filter @juris/app-worker-outbox-dispatcher --filter @juris/app-worker-projection --filter @juris/app-worker-ingestion --filter @juris/app-worker-webhook-delivery --filter @juris/app-worker-ai-jobs run dev",
+    "dev:build-deps": "pnpm -r --if-present --filter ./packages/* --filter ./modules/* run build",
+    "dev:api": "pnpm --filter @juris/app-api run dev",
+    "dev:workers": "pnpm -r --parallel --filter @juris/app-worker-outbox-dispatcher --filter @juris/app-worker-projection --filter @juris/app-worker-ingestion --filter @juris/app-worker-webhook-delivery --filter @juris/app-worker-ai-jobs run dev",
+    "dev:docker": "docker compose up --build",
+    "dev:docker:down": "docker compose down -v",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:watch": "turbo run test:watch",
@@ -27,7 +34,7 @@
     "docker:logs": "docker-compose logs -f",
     "docker:build": "docker-compose build",
     "prepare": "husky",
-    "version:generate": "tsx scripts/generate-version-manifest.ts",
+    "version:generate": "tsx scripts/generate-version-json.ts",
     "version:legacy-check": "tsx scripts/no-legacy-versioning.ts",
     "contracts:diff": "tsx scripts/contract-diff.ts",
     "contracts:compat-check": "tsx scripts/contract-compatibility-check.ts",
@@ -37,7 +44,10 @@
     "version:label-check": "tsx scripts/enforce-semver-label.ts",
     "version:bump": "tsx scripts/bump-version.ts",
     "version:changelog": "tsx scripts/generate-changelog.ts",
-    "version:contract-guard": "tsx scripts/contract-bump-guard.ts"
+    "version:contract-guard": "tsx scripts/contract-bump-guard.ts",
+    "contracts:snapshot": "tsx scripts/contract-snapshot.ts",
+    "contracts:check": "tsx scripts/contract-compatibility-check.ts",
+    "migrate": "tsx scripts/migrate.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",

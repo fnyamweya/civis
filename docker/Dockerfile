@@ -5,6 +5,7 @@
 # ============================================
 FROM node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+RUN apk add --no-cache curl
 WORKDIR /app
 
 # ============================================
@@ -52,17 +53,28 @@ RUN pnpm run build
 # ============================================
 FROM base AS api
 ENV NODE_ENV=production
+ARG APP_VERSION
+ARG GIT_SHA
+ARG BUILD_ID
+ARG BUILT_AT
+ARG SOURCE_REPO
+LABEL org.opencontainers.image.version=$APP_VERSION \
+  org.opencontainers.image.revision=$GIT_SHA \
+  org.opencontainers.image.created=$BUILT_AT \
+  org.opencontainers.image.source=$SOURCE_REPO
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/*/dist ./packages/
 COPY --from=builder /app/modules/*/dist ./modules/
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/package.json ./apps/api/
 COPY --from=builder /app/build/version.json ./build/version.json
+COPY docker/scripts/healthcheck.sh /usr/local/bin/healthcheck.sh
+RUN chmod +x /usr/local/bin/healthcheck.sh
 
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD node docker/scripts/healthcheck.js
+  CMD /usr/local/bin/healthcheck.sh
 
 CMD ["node", "apps/api/dist/index.js"]
 
@@ -71,6 +83,15 @@ CMD ["node", "apps/api/dist/index.js"]
 # ============================================
 FROM base AS worker
 ENV NODE_ENV=production
+ARG APP_VERSION
+ARG GIT_SHA
+ARG BUILD_ID
+ARG BUILT_AT
+ARG SOURCE_REPO
+LABEL org.opencontainers.image.version=$APP_VERSION \
+  org.opencontainers.image.revision=$GIT_SHA \
+  org.opencontainers.image.created=$BUILT_AT \
+  org.opencontainers.image.source=$SOURCE_REPO
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/*/dist ./packages/
 COPY --from=builder /app/modules/*/dist ./modules/

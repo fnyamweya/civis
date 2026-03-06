@@ -4,8 +4,8 @@ RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 
 WORKDIR /app
 
-# Install dependencies for native modules
-RUN apk add --no-cache python3 make g++
+# Install dependencies for native modules and healthchecks
+RUN apk add --no-cache python3 make g++ curl git
 
 # Copy package files
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./

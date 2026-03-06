@@ -7,8 +7,13 @@ export type VersionManifest = {
   builtAt: string;
   branch: string;
   releaseChannel: string;
-  contractsSnapshot: string;
-  migrationLevel: string;
+  contracts: {
+    snapshotHash: string;
+  };
+  migrations: {
+    latest: string;
+    appliedCount: number;
+  };
   dirty: boolean;
 };
 
